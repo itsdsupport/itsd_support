@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   ArrowDown,
   ArrowLeft,
@@ -255,6 +256,7 @@ export default function Home() {
             <nav className={`top-nav${isMobileMenuOpen ? " open" : ""}`}>
               <a href="#services" onClick={() => setIsMobileMenuOpen(false)}>Services</a>
               <a href="#how-it-works" onClick={() => setIsMobileMenuOpen(false)}>How it works</a>
+              <Link href="/about" onClick={() => setIsMobileMenuOpen(false)}>About</Link>
               <button className="nav-admin" onClick={showAdmin}><LockKeyhole size={15} /> Admin sign in</button>
             </nav>
             <button className="mobile-menu icon-button" aria-label="Toggle menu" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>{isMobileMenuOpen ? <X /> : <Menu />}</button>

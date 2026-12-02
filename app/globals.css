@@ -130,6 +130,29 @@ a { color: inherit; }
 .site-footer > span { color: #8d8285; font-size: 9px; }
 .site-footer .footer-copy { color: #a69da0; }
 
+.about-page { min-height: 100vh; display: flex; flex-direction: column; }
+.about-topbar { flex: 0 0 auto; }
+.about-home-link { display: inline-flex; align-items: center; gap: 8px; color: var(--maroon); text-decoration: none; font-size: 11px; font-weight: 700; }
+.about-home-link:hover { color: var(--maroon-deep); }
+.about-hero { padding: 66px 0 70px; color: white; background: linear-gradient(115deg, var(--maroon-deep), #7d354a); }
+.about-hero h1 { margin: 20px 0 13px; font: 600 clamp(35px, 5vw, 54px)/1.13 Manrope, sans-serif; letter-spacing: -.05em; }
+.about-hero h1 em { color: #e9b9c3; font-style: normal; }
+.about-hero p { margin: 0; color: #ead9dd; font-size: 13px; line-height: 1.7; }
+.about-content { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(270px, .8fr); gap: 18px; align-items: stretch; padding-top: 40px; padding-bottom: 48px; }
+.about-purpose-card, .about-developer-card { padding: 28px; border: 1px solid #eee4e4; border-radius: 9px; background: white; box-shadow: 0 8px 26px rgba(67, 35, 44, .045); }
+.about-icon { width: 43px; height: 43px; display: grid; place-items: center; margin-bottom: 22px; color: var(--maroon); background: #f6edef; border-radius: 50%; }
+.about-purpose-card h2, .about-developer-card h2 { margin: 9px 0 12px; color: #342b2e; font: 700 22px/1.35 Manrope, sans-serif; letter-spacing: -.035em; }
+.about-purpose-card > p { max-width: 690px; margin: 0; color: #756a6d; font-size: 12px; line-height: 1.85; }
+.about-purpose-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 23px; padding: 14px; color: #674550; background: #fbf5f6; border: 1px solid #f0e5e7; border-radius: 6px; font-size: 10px; line-height: 1.7; }
+.about-purpose-note svg { flex: 0 0 auto; margin-top: 1px; color: var(--rose); }
+.about-developer-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.developer-avatar { width: 58px; height: 58px; display: grid; place-items: center; margin-bottom: 21px; color: white; background: linear-gradient(145deg, #a65368, var(--maroon-deep)); border: 4px solid #f7edef; border-radius: 50%; }
+.about-developer-card h2 { margin-bottom: 4px; font-size: 20px; }
+.developer-credential { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 22px; padding-top: 15px; border-top: 1px solid #f0e9e9; }
+.developer-credential span { color: #9c8b8e; font-size: 9px; }
+.developer-credential strong { color: var(--maroon); font-size: 11px; }
+.about-page .site-footer { margin-top: auto; }
+
 .setup-wrap { padding: 10px 22px 0; background: white; }
 .setup-notice { width: min(1120px, 100%); display: flex; align-items: center; gap: 11px; margin: 0 auto; padding: 10px 13px; color: #765560; border: 1px solid #ead8dc; border-radius: 5px; background: #fbf4f5; }
 .setup-dot { width: 8px; height: 8px; border-radius: 50%; background: #b77c8b; flex: 0 0 auto; }
@@ -336,6 +359,7 @@ tbody tr:last-child td { border-bottom: 0; }
   .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .service-card { min-height: 195px; }
   .steps-inner { gap: 48px; }
+  .about-content { grid-template-columns: minmax(0, 1.2fr) minmax(240px, .8fr); }
   .admin-sidebar { width: 210px; flex-basis: 210px; }
   .admin-content { padding-inline: 25px; }
   .admin-topbar { padding-inline: 25px; }
@@ -384,6 +408,15 @@ tbody tr:last-child td { border-bottom: 0; }
   .site-footer > span { width: calc(50% - 8px); font-size: 8px; }
   .site-footer .brand-lockup { width: 100%; }
   .site-footer .footer-copy { text-align: right; }
+  .about-home-link { font-size: 0; gap: 0; width: 36px; height: 36px; justify-content: center; border: 1px solid #e8dadd; border-radius: 5px; }
+  .about-home-link svg { width: 17px; height: 17px; }
+  .about-hero { padding: 49px 0 53px; }
+  .about-hero h1 { font-size: clamp(35px, 9vw, 47px); }
+  .about-hero p { max-width: 320px; font-size: 11px; }
+  .about-content { grid-template-columns: 1fr; gap: 12px; padding-top: 23px; padding-bottom: 30px; }
+  .about-purpose-card, .about-developer-card { padding: 21px; }
+  .about-purpose-card h2 { font-size: 20px; }
+  .about-developer-card { align-items: flex-start; }
   .setup-wrap { padding: 8px 12px 0; }
   .setup-notice small { line-height: 1.5; }
   .floating-notice { top: 77px; }
