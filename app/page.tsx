@@ -77,7 +77,7 @@ function prettyDate(value: string) {
 
 function NoticeBanner({ notice, onClose }: { notice: Notice; onClose: () => void }) {
   return (
-    <div className={`notice ${notice.kind}`} role="status">
+    <div className={`notice ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}>
       {notice.kind === "success" ? <CheckCircle2 size={17} /> : <CircleHelp size={17} />}
       <span>{notice.message}</span>
       <button className="icon-button" aria-label="Dismiss message" onClick={onClose}><X size={15} /></button>
@@ -146,24 +146,43 @@ export default function Home() {
     if (!supabase) return;
     let active = true;
     const verifySession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (!active) return;
+      if (sessionError) {
+        setNotice({ kind: "error", message: `Could not verify your session: ${sessionError.message}` });
+        setCheckingAuth(false);
+        return;
+      }
       if (!session) {
-        if (active) setCheckingAuth(false);
+        setCheckingAuth(false);
         return;
       }
       const { data, error } = await supabase.from("admin_users").select("user_id").eq("user_id", session.user.id).maybeSingle();
       if (!active) return;
       if (error || !data) {
-        await supabase.auth.signOut();
-        setNotice({ kind: "error", message: "This account is not authorized for the ITSD admin portal." });
+        const { error: signOutError } = await supabase.auth.signOut();
+        if (!active) return;
+        setAdminUser(null);
+        setIsAdminView(false);
+        setNotice({
+          kind: "error",
+          message: error
+            ? `Could not verify administrator access: ${error.message}${signOutError ? ` Session cleanup failed: ${signOutError.message}` : ""}`
+            : `This account is not authorized for the ITSD admin portal.${signOutError ? ` Session cleanup failed: ${signOutError.message}` : ""}`
+        });
       } else {
         setAdminUser({ id: session.user.id, email: session.user.email ?? "" });
+        setIsAdminView(true);
       }
       setCheckingAuth(false);
     };
     void verifySession();
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) setAdminUser(null);
+    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setAdminUser(null);
+        setIsAdminView(false);
+        setAdminPage("dashboard");
+      }
     });
     return () => {
       active = false;
@@ -213,23 +232,26 @@ export default function Home() {
     setNotice(null);
   };
 
-  const signOut = async () => {
-    if (!supabase) return;
+  const signOut = async (): Promise<boolean> => {
+    if (!supabase) return false;
     const { error } = await supabase.auth.signOut();
     if (error) {
       setNotice({ kind: "error", message: `Could not log out: ${error.message}` });
-      return;
+      return false;
     }
     setAdminUser(null);
     setAdminPage("dashboard");
     setIsAdminView(false);
     setNotice({ kind: "success", message: "You have been logged out." });
+    return true;
   };
 
   return (
     <main>
       {!isConfigured() && <div className="setup-wrap"><SetupNotice /></div>}
-      {isAdminView ? (
+      {checkingAuth ? (
+        <div className="auth-restore-screen" role="status" aria-live="polite">Checking administrator session…</div>
+      ) : isAdminView ? (
         adminUser ? (
           <AdminPortal
             supabase={supabase}
@@ -453,12 +475,23 @@ function AdminPortal({
   page: AdminPage;
   setPage: (page: AdminPage) => void;
   user: { email: string; id: string };
-  onLogout: () => void;
+  onLogout: () => Promise<boolean>;
   notice: Notice | null;
   clearNotice: () => void;
 }) {
   const [mobileSidebar, setMobileSidebar] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const title: Record<AdminPage, string> = { dashboard: "Dashboard", tickets: "Ticket hub", services: "Services", settings: "Settings" };
+  const confirmLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    const loggedOut = await onLogout();
+    if (!loggedOut) {
+      setIsLoggingOut(false);
+      setLogoutConfirmOpen(false);
+    }
+  };
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar${mobileSidebar ? " expanded" : ""}`}>
@@ -472,7 +505,7 @@ function AdminPortal({
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
           <AdminNavButton active={page === "settings"} icon={<Settings />} label="Settings" onClick={() => { setPage("settings"); setMobileSidebar(false); }} />
-          <div className="sidebar-user"><span className="avatar">{(user.email[0] ?? "A").toUpperCase()}</span><span><strong>ITSD Admin</strong><small>{user.email}</small></span><button className="icon-button" aria-label="Log out" onClick={onLogout}><LogOut size={17} /></button></div>
+          <div className="sidebar-user"><span className="avatar">{(user.email[0] ?? "A").toUpperCase()}</span><span><strong>ITSD Admin</strong><small>{user.email}</small></span><button className="icon-button" aria-label="Log out" onClick={() => setLogoutConfirmOpen(true)}><LogOut size={17} /></button></div>
         </div>
       </aside>
       {mobileSidebar && <button className="sidebar-scrim" aria-label="Close navigation" onClick={() => setMobileSidebar(false)} />}
@@ -487,6 +520,21 @@ function AdminPortal({
           {page === "settings" && <SettingsPage supabase={supabase} />}
         </div>
       </section>
+      {logoutConfirmOpen && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isLoggingOut) setLogoutConfirmOpen(false); }}>
+          <section className="service-modal logout-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="logout-confirm-title" aria-describedby="logout-confirm-description" onKeyDown={(event) => { if (event.key === "Escape" && !isLoggingOut) setLogoutConfirmOpen(false); }}>
+            <span className="logout-confirm-icon"><LogOut size={18} /></span>
+            <h2 id="logout-confirm-title">Log out of the admin workspace?</h2>
+            <p id="logout-confirm-description">You&apos;ll need to sign in again to manage ITSD tickets and services.</p>
+            <div className="modal-actions ticket-confirm-actions">
+              <button type="button" className="button button-outline" onClick={() => setLogoutConfirmOpen(false)} disabled={isLoggingOut} autoFocus>Stay signed in</button>
+              <button type="button" className="button button-danger" onClick={() => void confirmLogout()} disabled={isLoggingOut}>
+                <LogOut size={15} /> {isLoggingOut ? "Logging out…" : "Log out"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -541,7 +589,7 @@ function Dashboard({ supabase, onGoTickets }: { supabase: ReturnType<typeof getS
   return (
     <div className="admin-page">
       <div className="admin-page-heading"><div><span className="eyebrow eyebrow-dark">{dateLabel(new Date()).toUpperCase()}</span><h1>Good day, admin <span>✦</span></h1><p>Here&apos;s what&apos;s happening at your service desk today.</p></div><div className="last-updated"><span className="status-pulse" /> Live overview</div></div>
-      {loadError && <div className="inline-warning">{loadError}</div>}
+      {loadError && <div className="inline-warning" role="alert">{loadError}</div>}
       {loading ? <div className="loading-state">Loading your dashboard…</div> : (
         <>
           <div className="metric-grid">
@@ -621,7 +669,10 @@ function TicketHub({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
     setWorkingId(item.id);
     setError("");
     const { error: deleteError } = await supabase.from("tickets").delete().eq("id", item.id);
-    if (deleteError) setError(`Could not remove ticket: ${deleteError.message}`);
+    if (deleteError) {
+      setError(`Could not remove ticket: ${deleteError.message}`);
+      setTicketToDelete(null);
+    }
     else {
       setTickets((current) => current.filter((ticket) => ticket.id !== item.id));
       setTicketToDelete(null);
@@ -632,7 +683,7 @@ function TicketHub({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
   return (
     <div className="admin-page">
       <div className="admin-page-heading"><div><span className="eyebrow eyebrow-dark">STUDENT REQUESTS</span><h1>Ticket hub</h1><p>Review and update every request sent to your team.</p></div><div className="ticket-count"><strong>{tickets.length}</strong><span>total tickets</span></div></div>
-      {error && <div className="inline-warning">{error}</div>}
+      {error && <div className="inline-warning" role="alert">{error}</div>}
       <section className="admin-card hub-card">
         <div className="hub-toolbar"><div className="filter-tabs">{(["all", "pending", "done"] as const).map((item) => <button key={item} className={filter === item ? "active" : ""} onClick={() => setFilter(item)}>{item === "all" ? "All tickets" : item === "pending" ? "Pending" : "Done"}<span>{item === "all" ? tickets.length : tickets.filter((ticket) => ticket.status === item).length}</span></button>)}</div><label className="search-field"><Search size={16} /><input placeholder="Search tickets…" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div>
         {loading ? <div className="loading-state">Loading tickets…</div> : visible.length ? (
@@ -665,15 +716,17 @@ const blankService: ServiceDraft = { id: "", slug: "", name: "", description: ""
 function ServicesManager({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
   const [services, setServices] = useState<Service[]>([]);
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
+  const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
   const [loading, setLoading] = useState(Boolean(supabase));
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [deletingServiceId, setDeletingServiceId] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   useEffect(() => {
     if (!supabase) return;
     let active = true;
     supabase.from("services").select("*").order("position").then(({ data, error }) => {
       if (!active) return;
-      if (error) setMessage(error.message);
+      if (error) setMessage({ kind: "error", text: error.message });
       else setServices((data ?? []) as Service[]);
       setLoading(false);
     });
@@ -682,13 +735,14 @@ function ServicesManager({ supabase }: { supabase: ReturnType<typeof getSupabase
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!supabase || !draft) return;
+    setMessage(null);
     setSaving(true);
     const slug = draft.slug.trim() || draft.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
     const values = { name: draft.name.trim(), slug, description: draft.description.trim(), instructions: draft.instructions.trim(), position: draft.position, is_active: draft.is_active };
     const result = draft.id
       ? await supabase.from("services").update(values).eq("id", draft.id).select("*").single()
       : await supabase.from("services").insert(values).select("*").single();
-    if (result.error) setMessage(`Could not save service: ${result.error.message}`);
+    if (result.error) setMessage({ kind: "error", text: `Could not save service: ${result.error.message}` });
     else {
       const savedService = result.data as Service;
       setServices((current) => {
@@ -696,25 +750,53 @@ function ServicesManager({ supabase }: { supabase: ReturnType<typeof getSupabase
         return updated.sort((first, second) => first.position - second.position);
       });
       setDraft(null);
-      setMessage("Service saved.");
+      setMessage({ kind: "success", text: "Service saved." });
     }
     setSaving(false);
   };
-  const remove = async (service: Service) => {
-    if (!supabase || !window.confirm(`Delete "${service.name}"? Existing tickets will remain in the ticket hub.`)) return;
+  const remove = async () => {
+    if (!supabase || !serviceToDelete) return;
+    const service = serviceToDelete;
+    setDeletingServiceId(service.id);
     const { error } = await supabase.from("services").delete().eq("id", service.id);
-    if (error) setMessage(`Could not delete service: ${error.message}`);
-    else { setServices((current) => current.filter((item) => item.id !== service.id)); setMessage("Service deleted."); }
+    if (error) {
+      setMessage({ kind: "error", text: `Could not delete service: ${error.message}` });
+      setServiceToDelete(null);
+    } else {
+      setServices((current) => current.filter((item) => item.id !== service.id));
+      setMessage({ kind: "success", text: "Service deleted." });
+      setServiceToDelete(null);
+    }
+    setDeletingServiceId(null);
   };
-  const startEdit = (service: Service) => setDraft({ id: service.id, slug: service.slug, name: service.name, description: service.description, instructions: service.instructions, position: service.position, is_active: service.is_active });
+  const startEdit = (service: Service) => {
+    setMessage(null);
+    setDraft({ id: service.id, slug: service.slug, name: service.name, description: service.description, instructions: service.instructions, position: service.position, is_active: service.is_active });
+  };
   return (
     <div className="admin-page">
-      <div className="admin-page-heading"><div><span className="eyebrow eyebrow-dark">SUPPORT CATALOG</span><h1>Services</h1><p>Keep the student support menu clear and up to date.</p></div><button className="button button-primary" onClick={() => setDraft({ ...blankService, position: services.length + 1 })}><Plus size={16} /> Add a service</button></div>
-      {message && <div className="inline-message"><span>{message}</span><button className="icon-button" onClick={() => setMessage("")}><X size={14} /></button></div>}
+      <div className="admin-page-heading"><div><span className="eyebrow eyebrow-dark">SUPPORT CATALOG</span><h1>Services</h1><p>Keep the student support menu clear and up to date.</p></div><button className="button button-primary" onClick={() => { setMessage(null); setDraft({ ...blankService, position: services.length + 1 }); }}><Plus size={16} /> Add a service</button></div>
+      {message && !draft && !serviceToDelete && <div className={`service-message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}><span>{message.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => setMessage(null)}><X size={14} /></button></div>}
       {loading ? <div className="loading-state">Loading services…</div> : (
-        <div className="service-admin-list">{services.map((service) => <div className={`service-admin-row${!service.is_active ? " inactive" : ""}`} key={service.id}><span className="service-admin-icon">{iconForService(service.slug)}</span><div className="service-admin-info"><div><strong>{service.name}</strong>{service.is_active ? <span className="mini-active">Visible</span> : <span className="mini-inactive">Hidden</span>}</div><p>{service.description}</p><small>{service.instructions ? "Includes student instructions" : "Direct ticket request"}</small></div><div className="service-admin-actions"><button className="icon-button" aria-label={`Edit ${service.name}`} onClick={() => startEdit(service)}><Settings size={17} /></button><button className="icon-button danger-hover" aria-label={`Delete ${service.name}`} onClick={() => void remove(service)}><Trash2 size={16} /></button></div></div>)}</div>
+        <div className="service-admin-list">{services.map((service) => <div className={`service-admin-row${!service.is_active ? " inactive" : ""}`} key={service.id}><span className="service-admin-icon">{iconForService(service.slug)}</span><div className="service-admin-info"><div><strong>{service.name}</strong>{service.is_active ? <span className="mini-active">Visible</span> : <span className="mini-inactive">Hidden</span>}</div><p>{service.description}</p><small>{service.instructions ? "Includes student instructions" : "Direct ticket request"}</small></div><div className="service-admin-actions"><button className="icon-button" aria-label={`Edit ${service.name}`} onClick={() => startEdit(service)}><Settings size={17} /></button><button className="icon-button danger-hover" aria-label={`Delete ${service.name}`} onClick={() => setServiceToDelete(service)}><Trash2 size={16} /></button></div></div>)}</div>
       )}
-      {draft && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setDraft(null); }}><section className="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-modal-title"><button className="panel-close icon-button" aria-label="Close" onClick={() => setDraft(null)}><X size={18} /></button><span className="eyebrow eyebrow-dark">SERVICE DETAILS</span><h2 id="service-modal-title">{draft.id ? "Edit service" : "Add a service"}</h2><p>These details appear on the student support page.</p><form onSubmit={save}><label>Service name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required maxLength={80} /></label><label>Short description<textarea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} required rows={2} maxLength={200} /></label><label>Student instructions <span className="field-note">Optional. Add guidance shown before ticket creation.</span><textarea value={draft.instructions} onChange={(event) => setDraft({ ...draft, instructions: event.target.value })} rows={3} /></label><label className="toggle-line"><input type="checkbox" checked={draft.is_active} onChange={(event) => setDraft({ ...draft, is_active: event.target.checked })} /> Show this service to students</label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setDraft(null)}>Cancel</button><button type="submit" className="button button-primary" disabled={saving}>{saving ? "Saving…" : "Save service"} <Check size={15} /></button></div></form></section></div>}
+      {draft && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setDraft(null); }}><section className="service-modal" role="dialog" aria-modal="true" aria-labelledby="service-modal-title"><button className="panel-close icon-button" aria-label="Close" onClick={() => setDraft(null)} disabled={saving}><X size={18} /></button><span className="eyebrow eyebrow-dark">SERVICE DETAILS</span><h2 id="service-modal-title">{draft.id ? "Edit service" : "Add a service"}</h2><p>These details appear on the student support page.</p>{message && draft && <div className={`service-message ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}><span>{message.text}</span><button className="icon-button" aria-label="Dismiss message" onClick={() => setMessage(null)}><X size={14} /></button></div>}<form onSubmit={save}><label>Service name<input value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required maxLength={80} /></label><label>Short description<textarea value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} required rows={2} maxLength={200} /></label><label>Student instructions <span className="field-note">Optional. Add guidance shown before ticket creation.</span><textarea value={draft.instructions} onChange={(event) => setDraft({ ...draft, instructions: event.target.value })} rows={3} /></label><label className="toggle-line"><input type="checkbox" checked={draft.is_active} onChange={(event) => setDraft({ ...draft, is_active: event.target.checked })} /> Show this service to students</label><div className="modal-actions"><button type="button" className="button button-outline" onClick={() => setDraft(null)} disabled={saving}>Cancel</button><button type="submit" className="button button-primary" disabled={saving}>{saving ? "Saving…" : "Save service"} <Check size={15} /></button></div></form></section></div>}
+      {serviceToDelete && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && deletingServiceId !== serviceToDelete.id) setServiceToDelete(null); }}>
+          <section className="service-modal service-delete-modal" role="alertdialog" aria-modal="true" aria-labelledby="service-delete-title" aria-describedby="service-delete-description" onKeyDown={(event) => { if (event.key === "Escape" && deletingServiceId !== serviceToDelete.id) setServiceToDelete(null); }}>
+            <span className="delete-confirm-icon"><Trash2 size={18} /></span>
+            <h2 id="service-delete-title">Delete this service?</h2>
+            <p id="service-delete-description">Students will no longer see this service. Existing tickets will remain in the ticket hub.</p>
+            <div className="ticket-confirm-number">{serviceToDelete.name}</div>
+            <div className="modal-actions ticket-confirm-actions">
+              <button type="button" className="button button-outline" onClick={() => setServiceToDelete(null)} disabled={deletingServiceId === serviceToDelete.id} autoFocus>Cancel</button>
+              <button type="button" className="button button-danger" onClick={() => void remove()} disabled={deletingServiceId === serviceToDelete.id}>
+                <Trash2 size={15} /> {deletingServiceId === serviceToDelete.id ? "Deleting…" : "Delete service"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -747,7 +829,7 @@ function SettingsPage({ supabase }: { supabase: ReturnType<typeof getSupabase> }
     <div className="admin-page">
       <div className="admin-page-heading"><div><span className="eyebrow eyebrow-dark">YOUR ACCOUNT</span><h1>Settings</h1><p>Manage your ITSD administrator account.</p></div></div>
       <section className="admin-card settings-card"><div className="settings-title"><span className="settings-icon"><LockKeyhole size={19} /></span><div><h2>Change password</h2><p>Choose a strong password that you don&apos;t use elsewhere.</p></div></div>
-        {message && <div className={`notice ${message.ok ? "success" : "error"}`}><span>{message.text}</span></div>}
+        {message && <NoticeBanner notice={{ kind: message.ok ? "success" : "error", message: message.text }} onClose={() => setMessage(null)} />}
         <form className="password-form" onSubmit={save}><label htmlFor="new-password">New password<input id="new-password" type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label><label htmlFor="confirm-password">Confirm new password<input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required /></label><div className="password-rules"><span className={password.length >= 8 ? "passed" : ""}><Check size={13} /> At least 8 characters</span><span className={/[A-Z]/.test(password) ? "passed" : ""}><Check size={13} /> One uppercase letter</span><span className={/\d/.test(password) ? "passed" : ""}><Check size={13} /> One number</span></div><button className="button button-primary" type="submit" disabled={!supabase || saving}>{saving ? "Updating…" : "Update password"} <ArrowRight size={16} /></button></form>
       </section>
       <div className="settings-security"><ShieldCheck size={18} /><div><strong>Admin access is protected</strong><p>Only accounts explicitly added to the ITSD admin allowlist can access this workspace.</p></div></div>
