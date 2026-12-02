@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ClipboardCheck, HeartHandshake, UserRound } from "lucide-react";
+import developerPortrait from "../../NMD.png";
+import { ArrowLeft, ClipboardCheck, HeartHandshake } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "About | ITSD Student Technology Support",
@@ -36,7 +37,7 @@ export default function AboutPage() {
             The ITSD Student Support Ticketing System gives Southwestern University PHINMA students
             a simple way to request help with university email, SIS, ReID, and Alumni ID services.
             It guides students through available self-service steps, collects the Student ID needed
-            for each request,             and provides a ticket number to keep for reference.
+            for each request, and provides a ticket number to keep for reference.
           </p>
           <div className="about-purpose-note">
             <ClipboardCheck size={18} />
@@ -45,7 +46,7 @@ export default function AboutPage() {
         </article>
 
         <aside className="about-developer-card" aria-labelledby="about-developer-name">
-          <div className="developer-avatar" aria-hidden="true"><UserRound size={30} /></div>
+          <Image className="developer-photo" src={developerPortrait} alt="Neil Molina Delante, system developer" priority />
           <span className="eyebrow eyebrow-dark">SYSTEM DEVELOPER</span>
           <h2 id="about-developer-name">Neil Molina Delante</h2>
           <div className="developer-credential">

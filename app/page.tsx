@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   CircleHelp,
   Clock3,
+  Eye,
+  EyeOff,
   GraduationCap,
   Headphones,
   LockKeyhole,
@@ -383,6 +385,7 @@ function AdminLogin({
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -421,7 +424,12 @@ function AdminLogin({
               <label htmlFor="admin-email">Email address</label>
               <input id="admin-email" type="email" placeholder="you@swu.edu.ph" value={email} onChange={(event) => setEmail(event.target.value)} required />
               <label htmlFor="admin-password">Password</label>
-              <input id="admin-password" type="password" placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <div className="password-input-wrap">
+                <input id="admin-password" type={showPassword ? "text" : "password"} placeholder="Enter your password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" />
+                <button type="button" className="password-visibility" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)}>
+                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                </button>
+              </div>
               <button className="button button-primary login-submit" disabled={!supabase || loading || checking}>{loading || checking ? "Please wait…" : "Sign in to dashboard"} <ArrowRight size={16} /></button>
             </form>
             <div className="login-security"><ShieldCheck size={16} /> Protected access for authorized administrators only</div>

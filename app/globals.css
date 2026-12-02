@@ -146,7 +146,7 @@ a { color: inherit; }
 .about-purpose-note { display: flex; align-items: flex-start; gap: 10px; margin-top: 23px; padding: 14px; color: #674550; background: #fbf5f6; border: 1px solid #f0e5e7; border-radius: 6px; font-size: 10px; line-height: 1.7; }
 .about-purpose-note svg { flex: 0 0 auto; margin-top: 1px; color: var(--rose); }
 .about-developer-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
-.developer-avatar { width: 58px; height: 58px; display: grid; place-items: center; margin-bottom: 21px; color: white; background: linear-gradient(145deg, #a65368, var(--maroon-deep)); border: 4px solid #f7edef; border-radius: 50%; }
+.developer-photo { width: 124px; height: 124px; display: block; object-fit: cover; object-position: center 22%; margin-bottom: 21px; background: #f6edef; border: 4px solid #f7edef; border-radius: 50%; box-shadow: 0 5px 16px #5015261c; }
 .about-developer-card h2 { margin-bottom: 4px; font-size: 20px; }
 .developer-credential { display: flex; flex-direction: column; gap: 5px; width: 100%; margin-top: 22px; padding-top: 15px; border-top: 1px solid #f0e9e9; }
 .developer-credential span { color: #9c8b8e; font-size: 9px; }
@@ -350,6 +350,11 @@ tbody tr:last-child td { border-bottom: 0; }
 .login-form-card form { display: grid; }
 .login-form-card form > label { margin-bottom: 7px; }
 .login-form-card form > input { margin-bottom: 16px; }
+.password-input-wrap { position: relative; margin-bottom: 16px; }
+.password-input-wrap input { padding-right: 43px; }
+.password-visibility { position: absolute; top: 50%; right: 6px; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; color: #8c7c80; background: transparent; border: 0; border-radius: 4px; transform: translateY(-50%); }
+.password-visibility:hover { color: var(--maroon); background: #f7eff1; }
+.password-visibility:focus-visible { outline: 2px solid #ad7481; outline-offset: 1px; }
 .login-submit { width: 100%; margin-top: 3px; }
 .login-security { display: flex; align-items: center; justify-content: center; gap: 7px; color: #968b8e; font-size: 8px; margin-top: 19px; }
 .login-security svg { color: #669171; }
