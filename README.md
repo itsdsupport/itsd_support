@@ -6,8 +6,8 @@ A responsive Southwestern University PHINMA IT Service Desk portal. Students can
 
 1. Install Node.js 20.9 or newer.
 2. Copy `.env.example` to `.env.local` and set your Supabase project URL and publishable key.
-3. Run the SQL in `supabase/migrations/202612020001_itsd_ticketing.sql` in the Supabase SQL Editor.
-4. Create an administrator in Supabase Authentication, then run the allowlist insert at the bottom of the migration with that administrator's email.
+3. Run the SQL files in `supabase/migrations/` in chronological order in the Supabase SQL Editor.
+4. Create an administrator in Supabase Authentication, then run the allowlist insert at the bottom of `202612020001_itsd_ticketing.sql` with that administrator's email.
 5. Install and start the app:
 
    ```bash
@@ -19,7 +19,7 @@ Visit `http://localhost:3000`. Never put a Supabase `service_role` key in a `NEX
 
 ## Supabase setup
 
-The migration creates the services catalog, ticket storage, admin allowlist, row-level security policies, and a ticket-number function. Public users can read active services and create a ticket only through the validated function. Only allowlisted, signed-in admins can view, update, or remove tickets and manage services.
+The migrations create the services catalog, ticket storage, admin allowlist, row-level security policies, and a ticket-number function, and remove the retired Admin Sign in service. Public users can read active services and create a ticket only through the validated function. Only allowlisted, signed-in admins can view, update, or remove tickets and manage services.
 
 To authorize an admin after creating the account in Supabase Auth, replace the email in the final SQL snippet and run it in the SQL Editor. Do not enable public sign-ups unless your deployment needs them; administrators can be created from the Supabase dashboard.
 

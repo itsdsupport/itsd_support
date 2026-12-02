@@ -39,8 +39,7 @@ const FALLBACK_SERVICES: Service[] = [
   { id: "create-email", slug: "create-email", name: "Create New Email", description: "Request a new Southwestern University PHINMA email address.", instructions: "", position: 3, is_active: true },
   { id: "sis-reset", slug: "sis-reset", name: "SIS Password Reset", description: "Get back into your Student Information System account.", instructions: "Follow these steps before sending a request. SIS access requires current-semester enrollment.", position: 4, is_active: true },
   { id: "reid", slug: "reid", name: "ReID", description: "Get help with your ReID account or access.", instructions: "", position: 5, is_active: true },
-  { id: "alumni-id", slug: "alumni-id", name: "Alumni ID", description: "Assistance with your alumni identification.", instructions: "", position: 6, is_active: true },
-  { id: "admin-signin", slug: "admin-signin", name: "Admin Sign in", description: "Request assistance with an administrator sign-in issue.", instructions: "", position: 7, is_active: true }
+  { id: "alumni-id", slug: "alumni-id", name: "Alumni ID", description: "Assistance with your alumni identification.", instructions: "", position: 6, is_active: true }
 ];
 
 const SIS_STEPS = [

@@ -168,8 +168,7 @@ values
   ('create-email', 'Create New Email', 'Request a new Southwestern University PHINMA email address.', '', 3, true),
   ('sis-reset', 'SIS Password Reset', 'Get back into your Student Information System account.', 'Follow these steps before sending a request. SIS access requires current-semester enrollment.', 4, true),
   ('reid', 'ReID', 'Get help with your ReID account or access.', '', 5, true),
-  ('alumni-id', 'Alumni ID', 'Assistance with your alumni identification.', '', 6, true),
-  ('admin-signin', 'Admin Sign in', 'Request assistance with an administrator sign-in issue.', '', 7, true)
+  ('alumni-id', 'Alumni ID', 'Assistance with your alumni identification.', '', 6, true)
 on conflict (slug) do nothing;
 
 -- After creating the administrator in Supabase Auth, authorize that exact account:
