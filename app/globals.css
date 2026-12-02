@@ -281,6 +281,15 @@ tbody tr:last-child td { border-bottom: 0; }
 .service-modal .toggle-line { display: flex; align-items: center; gap: 8px; color: #685e61; font-weight: 500; }
 .toggle-line input { accent-color: var(--maroon); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid #f0eceb; }
+.ticket-confirm-modal { width: min(430px, calc(100vw - 30px)); }
+.delete-confirm-icon { width: 42px; height: 42px; display: grid; place-items: center; color: #a53d52; background: #faedef; border-radius: 50%; }
+.ticket-confirm-modal h2 { margin-top: 15px; }
+.ticket-confirm-modal > p { font-size: 11px; line-height: 1.65; }
+.ticket-confirm-number { margin: 15px 0 19px; padding: 11px 13px; color: var(--maroon); background: #faf6f5; border: 1px solid #efe6e4; border-radius: 5px; font: 700 12px Manrope, sans-serif; }
+.ticket-confirm-actions { align-items: center; }
+.button-danger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; color: white; background: #9c344a; border: 1px solid #9c344a; border-radius: 4px; padding: 9px 13px; font-size: 10px; font-weight: 700; }
+.button-danger:hover:not(:disabled) { background: #81283e; border-color: #81283e; }
+.button-danger:disabled { opacity: .6; cursor: wait; }
 
 .settings-card { max-width: 680px; padding: 22px; }
 .settings-title { display: flex; align-items: center; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid #f0eceb; }

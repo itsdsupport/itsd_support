@@ -27,7 +27,7 @@ import {
   Users,
   X
 } from "lucide-react";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { getSupabase, type Service, type Ticket as SupportTicket } from "@/lib/supabase";
 
 type AdminPage = "dashboard" | "tickets" | "services" | "settings";
@@ -114,7 +114,16 @@ export default function Home() {
   const [adminPage, setAdminPage] = useState<AdminPage>("dashboard");
   const [adminUser, setAdminUser] = useState<{ email: string; id: string } | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(Boolean(supabase));
+  const studentIdInputRef = useRef<HTMLInputElement>(null);
   const studentServices = services.filter((service) => service.is_active && service.slug !== "admin-signin");
+
+  useEffect(() => {
+    if (!selectedService || !studentIdInputRef.current) return;
+    const input = studentIdInputRef.current;
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    input.focus({ preventScroll: true });
+    input.scrollIntoView({ behavior: prefersReducedMotion ? "auto" : "smooth", block: "center" });
+  }, [selectedService]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -301,7 +310,7 @@ export default function Home() {
                     {selectedService.slug === "sis-reset" && <InstructionBlock title="Try these steps first" steps={SIS_STEPS} />}
                     <form className="ticket-form" onSubmit={submitTicket}>
                       <label htmlFor="student-id">Student ID number <span>Required for every request</span></label>
-                      <input id="student-id" type="text" inputMode="text" autoComplete="off" placeholder="Enter your Student ID number" value={studentId} onChange={(event) => setStudentId(event.target.value)} required maxLength={40} />
+                      <input ref={studentIdInputRef} id="student-id" type="text" inputMode="text" autoComplete="off" placeholder="Enter your Student ID number" value={studentId} onChange={(event) => setStudentId(event.target.value)} required maxLength={40} />
                       <p className="privacy-note"><ShieldCheck size={15} /> Your Student ID is only shared with authorized ITSD administrators.</p>
                       <button className="button button-primary" disabled={isSubmitting || !supabase || !servicesReady}>{isSubmitting ? "Sending request…" : "Get a Priority Ticket Number"} <ArrowRight size={16} /></button>
                       {!supabase && <small className="disabled-hint">Ticket submission will be available once the database is connected.</small>}
@@ -571,6 +580,7 @@ function TicketHub({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(Boolean(supabase));
   const [workingId, setWorkingId] = useState<string | null>(null);
+  const [ticketToDelete, setTicketToDelete] = useState<SupportTicket | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     if (!supabase) return;
@@ -595,12 +605,17 @@ function TicketHub({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
     else setTickets((current) => current.map((ticket) => ticket.id === item.id ? { ...ticket, status: nextStatus } : ticket));
     setWorkingId(null);
   };
-  const removeTicket = async (item: SupportTicket) => {
-    if (!supabase || !window.confirm(`Permanently remove ${item.ticket_number}? This cannot be undone.`)) return;
+  const removeTicket = async () => {
+    if (!supabase || !ticketToDelete) return;
+    const item = ticketToDelete;
     setWorkingId(item.id);
+    setError("");
     const { error: deleteError } = await supabase.from("tickets").delete().eq("id", item.id);
     if (deleteError) setError(`Could not remove ticket: ${deleteError.message}`);
-    else setTickets((current) => current.filter((ticket) => ticket.id !== item.id));
+    else {
+      setTickets((current) => current.filter((ticket) => ticket.id !== item.id));
+      setTicketToDelete(null);
+    }
     setWorkingId(null);
   };
   const visible = tickets.filter((item) => (filter === "all" || item.status === filter) && `${item.ticket_number} ${item.student_id} ${item.service?.name ?? ""}`.toLowerCase().includes(query.toLowerCase()));
@@ -611,9 +626,25 @@ function TicketHub({ supabase }: { supabase: ReturnType<typeof getSupabase> }) {
       <section className="admin-card hub-card">
         <div className="hub-toolbar"><div className="filter-tabs">{(["all", "pending", "done"] as const).map((item) => <button key={item} className={filter === item ? "active" : ""} onClick={() => setFilter(item)}>{item === "all" ? "All tickets" : item === "pending" ? "Pending" : "Done"}<span>{item === "all" ? tickets.length : tickets.filter((ticket) => ticket.status === item).length}</span></button>)}</div><label className="search-field"><Search size={16} /><input placeholder="Search tickets…" value={query} onChange={(event) => setQuery(event.target.value)} /></label></div>
         {loading ? <div className="loading-state">Loading tickets…</div> : visible.length ? (
-          <div className="table-scroll"><table className="hub-table"><thead><tr><th>Ticket number</th><th>Student ID</th><th>Service</th><th>Time received</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visible.map((item) => <tr key={item.id}><td className="ticket-code">{item.ticket_number}</td><td>{item.student_id}</td><td>{item.service?.name ?? item.service_name ?? "Service request"}</td><td>{prettyDate(item.created_at)}<small className="table-sub">{timeLabel(item.created_at)}</small></td><td><StatusPill status={item.status} /></td><td><div className="row-actions"><button className={`action-button${item.status === "done" ? " is-done" : ""}`} onClick={() => void updateStatus(item)} disabled={workingId === item.id}>{item.status === "pending" ? <><Check size={14} /> Mark done</> : <><ArrowDown size={14} /> Reopen</>}</button>{item.status === "done" && <button className="delete-button" title="Remove ticket" aria-label={`Remove ${item.ticket_number}`} onClick={() => void removeTicket(item)} disabled={workingId === item.id}><Trash2 size={16} /></button>}</div></td></tr>)}</tbody></table></div>
+          <div className="table-scroll"><table className="hub-table"><thead><tr><th>Ticket number</th><th>Student ID</th><th>Service</th><th>Time received</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visible.map((item) => <tr key={item.id}><td className="ticket-code">{item.ticket_number}</td><td>{item.student_id}</td><td>{item.service?.name ?? item.service_name ?? "Service request"}</td><td>{prettyDate(item.created_at)}<small className="table-sub">{timeLabel(item.created_at)}</small></td><td><StatusPill status={item.status} /></td><td><div className="row-actions"><button className={`action-button${item.status === "done" ? " is-done" : ""}`} onClick={() => void updateStatus(item)} disabled={workingId === item.id}>{item.status === "pending" ? <><Check size={14} /> Mark done</> : <><ArrowDown size={14} /> Reopen</>}</button>{item.status === "done" && <button className="delete-button" title="Remove ticket" aria-label={`Remove ${item.ticket_number}`} onClick={() => setTicketToDelete(item)} disabled={workingId === item.id}><Trash2 size={16} /></button>}</div></td></tr>)}</tbody></table></div>
         ) : <EmptyState title="No tickets found" text={query ? "Try a different search term." : "There are no requests in this view yet."} />}
       </section>
+      {ticketToDelete && (
+        <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && workingId !== ticketToDelete.id) setTicketToDelete(null); }}>
+          <section className="service-modal ticket-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="ticket-delete-title" aria-describedby="ticket-delete-description" onKeyDown={(event) => { if (event.key === "Escape" && workingId !== ticketToDelete.id) setTicketToDelete(null); }}>
+            <span className="delete-confirm-icon"><Trash2 size={18} /></span>
+            <h2 id="ticket-delete-title">Remove this ticket?</h2>
+            <p id="ticket-delete-description">This permanently deletes the ticket from the system. This action cannot be undone.</p>
+            <div className="ticket-confirm-number">{ticketToDelete.ticket_number}</div>
+            <div className="modal-actions ticket-confirm-actions">
+              <button type="button" className="button button-outline" onClick={() => setTicketToDelete(null)} disabled={workingId === ticketToDelete.id} autoFocus>Cancel</button>
+              <button type="button" className="button button-danger" onClick={() => void removeTicket()} disabled={workingId === ticketToDelete.id}>
+                <Trash2 size={15} /> {workingId === ticketToDelete.id ? "Removing…" : "Remove ticket"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
