@@ -114,6 +114,7 @@ export default function Home() {
   const [adminPage, setAdminPage] = useState<AdminPage>("dashboard");
   const [adminUser, setAdminUser] = useState<{ email: string; id: string } | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(Boolean(supabase));
+  const studentServices = services.filter((service) => service.is_active && service.slug !== "admin-signin");
 
   useEffect(() => {
     if (!supabase) return;
@@ -269,8 +270,8 @@ export default function Home() {
               <p>Most requests take less than a minute. We&apos;ll send your ticket straight to our support team.</p>
             </div>
             <div className="service-grid">
-              {services.filter((service) => service.is_active).map((service, index) => (
-                <button className={`service-card${selectedService?.id === service.id ? " selected" : ""}`} key={service.id} onClick={() => openService(service)}>
+              {studentServices.map((service, index) => (
+                <button className={`service-card${selectedService?.id === service.id ? " selected" : ""}`} key={service.id} onClick={() => openService(service)} aria-pressed={selectedService?.id === service.id}>
                   <span className="service-index">0{index + 1}</span>
                   <span className="service-icon">{iconForService(service.slug)}</span>
                   <span className="service-title">{service.name}</span>
@@ -279,7 +280,7 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            {servicesReady && services.length === 0 && <div className="empty-support">There are no support services available right now. Please check back soon.</div>}
+            {servicesReady && studentServices.length === 0 && <div className="empty-support">There are no support services available right now. Please check back soon.</div>}
             {selectedService && (
               <section className="request-panel" aria-live="polite">
                 <button className="panel-close icon-button" aria-label="Close request" onClick={() => { setSelectedService(null); setTicket(null); }}><X size={18} /></button>

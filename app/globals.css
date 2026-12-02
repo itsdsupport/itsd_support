@@ -69,9 +69,10 @@ a { color: inherit; }
 .section-heading { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 32px; }
 .section-heading h2 { margin: 11px 0 0; font: 600 clamp(29px, 3.5vw, 40px)/1.2 Manrope, sans-serif; letter-spacing: -.045em; }
 .section-heading > p { width: 310px; max-width: 36%; color: var(--muted); line-height: 1.8; margin: 0 0 3px; font-size: 12px; }
-.service-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.service-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .service-card { position: relative; min-height: 205px; padding: 20px 19px 18px; color: var(--ink); text-align: left; background: white; border: 1px solid #eee8e8; border-radius: 8px; box-shadow: 0 3px 12px rgba(59, 33, 40, .025); transition: transform .2s ease, border .2s ease, box-shadow .2s ease; }
 .service-card:hover, .service-card.selected { transform: translateY(-3px); border-color: #d4a9b3; box-shadow: 0 13px 31px rgba(82, 33, 47, .09); }
+.service-card:focus-visible { outline: 3px solid #ad7481; outline-offset: 3px; }
 .service-index { position: absolute; top: 20px; right: 19px; color: #b6a9ab; font-size: 9px; letter-spacing: .08em; }
 .service-icon { width: 39px; height: 39px; display: grid; place-items: center; color: var(--maroon); background: #f6edef; border-radius: 50%; margin-bottom: 21px; }
 .service-title { display: block; max-width: 195px; font-family: Manrope, sans-serif; font-size: 13px; font-weight: 700; line-height: 1.45; }
@@ -323,7 +324,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .login-form-card .notice { margin-bottom: 12px; }
 
 @media (max-width: 960px) {
-  .service-grid { grid-template-columns: repeat(3, 1fr); }
+  .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .service-card { min-height: 195px; }
   .steps-inner { gap: 48px; }
   .admin-sidebar { width: 210px; flex-basis: 210px; }
